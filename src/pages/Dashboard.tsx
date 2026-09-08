@@ -1,5 +1,6 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { createSocket } from "../services/socket";
+import type { Socket } from "socket.io-client";
 import type { EmergencyIncident } from "../types/emergency";
 import EmergencyMap from "../components/EmergencyMap";
 import { supabase } from "../lib/supabase";
@@ -25,10 +26,13 @@ export default function Dashboard() {
   const [analytics, setAnalytics] = useState<HospitalAnalytics[]>([]);
   const [hospitalName, setHospitalName] = useState("Hospital");
   const [availableBeds, setAvailableBeds] = useState<number>(0);
+  const [liveAmbulances, setLiveAmbulances] = useState<
+    Record<string, { lat: number; lng: number; heading?: number }>
+  >({});
 
-  const socketRef = useRef<any>(null);
+  const socketRef = useRef<Socket | null>(null);
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = useCallback(async () => {
     const {
       data: { user },
       error: userError,
@@ -44,11 +48,12 @@ export default function Dashboard() {
     if (!error) {
       setAnalytics(data ?? []);
     }
-  };
+  }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchAnalytics();
-  }, []);
+  }, [fetchAnalytics]);
 
   // Hydrate Pending Incidents
   useEffect(() => {
@@ -69,6 +74,7 @@ export default function Dashboard() {
         .limit(5);
 
       if (!error && data) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const mapped = data.map((incident: any) => {
           const eta =
             incident.etaMinutes ??
@@ -144,6 +150,7 @@ export default function Dashboard() {
     const socket = createSocket(token);
     socketRef.current = socket;
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handleEmergency = (incident: any) => {
       soundService.playEmergencyChime();
 
@@ -170,14 +177,36 @@ export default function Dashboard() {
 
     socket.on("EMERGENCY_BROADCAST", handleEmergency);
 
+    const handleAmbulanceLocation = (payload: {
+      patientId: string;
+      lat: number;
+      lng: number;
+      heading?: number;
+    }) => {
+      setLiveAmbulances((prev) => ({
+        ...prev,
+        [payload.patientId]: {
+          lat: payload.lat,
+          lng: payload.lng,
+          heading: payload.heading,
+        },
+      }));
+    };
+    socket.on("AMBULANCE_LOCATION_UPDATE", handleAmbulanceLocation);
+
     return () => {
       socket.off("EMERGENCY_BROADCAST", handleEmergency);
+      socket.off("AMBULANCE_LOCATION_UPDATE", handleAmbulanceLocation);
       socket.disconnect();
       socketRef.current = null;
     };
   }, []);
 
-  const handleAccept = (patientId: string, hospitalName: string, index: number) => {
+  const handleAccept = (
+    patientId: string,
+    hospitalName: string,
+    index: number
+  ) => {
     socketRef.current?.emit("HOSPITAL_ACCEPTED", { patientId, hospitalName });
     setAvailableBeds((prev) => Math.max(0, prev - 1));
 
@@ -190,7 +219,11 @@ export default function Dashboard() {
     setTimeout(fetchAnalytics, 1000);
   };
 
-  const handleReject = (patientId: string, hospitalName: string, index: number) => {
+  const handleReject = (
+    patientId: string,
+    hospitalName: string,
+    index: number
+  ) => {
     socketRef.current?.emit("HOSPITAL_REJECTED", { patientId, hospitalName });
 
     setIncidents((prev) =>
@@ -245,11 +278,15 @@ export default function Dashboard() {
       <div className="mb-8 grid gap-4 md:grid-cols-3">
         <div className="rounded-xl bg-white p-6 shadow">
           <p className="text-sm font-medium text-slate-500">Total Emergencies</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{totalEmergencies}</p>
+          <p className="mt-2 text-3xl font-bold text-slate-900">
+            {totalEmergencies}
+          </p>
         </div>
         <div className="rounded-xl bg-white p-6 shadow">
           <p className="text-sm font-medium text-slate-500">Accepted</p>
-          <p className="mt-2 text-3xl font-bold text-green-600">{totalAccepted}</p>
+          <p className="mt-2 text-3xl font-bold text-green-600">
+            {totalAccepted}
+          </p>
         </div>
         <div className="rounded-xl bg-white p-6 shadow">
           <p className="text-sm font-medium text-slate-500">Rejected</p>
@@ -259,7 +296,7 @@ export default function Dashboard() {
 
       {/* Map */}
       <div className="mb-8 overflow-hidden rounded-xl bg-white shadow">
-        <EmergencyMap emergencies={incidents} />
+        <EmergencyMap emergencies={incidents} liveAmbulances={liveAmbulances} />
       </div>
 
       {/* Incident Stream */}
@@ -309,7 +346,8 @@ export default function Dashboard() {
                 <div>
                   <p className="text-sm text-slate-500">Coordinates</p>
                   <p className="font-semibold">
-                    {incident.location?.lat?.toFixed(4)}, {incident.location?.lng?.toFixed(4)}
+                    {incident.location?.lat?.toFixed(4)},{" "}
+                    {incident.location?.lng?.toFixed(4)}
                   </p>
                 </div>
                 <div>
@@ -322,7 +360,11 @@ export default function Dashboard() {
                 <div className="mt-6 flex gap-4">
                   <button
                     onClick={() =>
-                      handleAccept(incident.patientId, incident.hospitalName, index)
+                      handleAccept(
+                        incident.patientId,
+                        incident.hospitalName,
+                        index
+                      )
                     }
                     className="rounded-lg bg-green-600 px-6 py-3 font-semibold text-white transition hover:bg-green-700"
                   >
@@ -330,7 +372,11 @@ export default function Dashboard() {
                   </button>
                   <button
                     onClick={() =>
-                      handleReject(incident.patientId, incident.hospitalName, index)
+                      handleReject(
+                        incident.patientId,
+                        incident.hospitalName,
+                        index
+                      )
                     }
                     className="rounded-lg bg-red-600 px-6 py-3 font-semibold text-white transition hover:bg-red-700"
                   >
