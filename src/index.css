@@ -1,1 +1,57 @@
 @import "tailwindcss";
+
+@theme {
+  --color-emergency-50: #fef2f2;
+  --color-emergency-100: #fee2e2;
+  --color-emergency-400: #f87171;
+  --color-emergency-500: #ef4444;
+  --color-emergency-600: #dc2626;
+  --color-emergency-700: #b91c1c;
+  --color-emergency-900: #7f1d1d;
+
+  --color-cardiac-50: #fffbeb;
+  --color-cardiac-100: #fef3c7;
+  --color-cardiac-400: #fbbf24;
+  --color-cardiac-500: #f59e0b;
+  --color-cardiac-600: #d97706;
+  --color-cardiac-900: #78350f;
+
+  --color-trauma-50: #eff6ff;
+  --color-trauma-100: #dbeafe;
+  --color-trauma-400: #60a5fa;
+  --color-trauma-500: #2563eb;
+  --color-trauma-600: #1d4ed8;
+  --color-trauma-900: #1e3a8a;
+
+  --color-stroke-50: #faf5ff;
+  --color-stroke-100: #f3e8ff;
+  --color-stroke-400: #a78bfa;
+  --color-stroke-500: #7c3aed;
+  --color-stroke-600: #6d28d9;
+  --color-stroke-900: #4c1d95;
+
+  --color-stable-400: #34d399;
+  --color-stable-500: #10b981;
+  --color-stable-600: #059669;
+  --color-stable-900: #064e3b;
+
+  --color-kairos-bg: #0b0f19;
+  --color-kairos-card: #111827;
+  --color-kairos-surface: #1e293b;
+  --color-kairos-border: #1f2937;
+  --color-kairos-border-subtle: #374151;
+
+  --spacing-touch-target: 48px;
+}
+
+/* Accessibility: WCAG 2.1 AA Reduced Motion Guard */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

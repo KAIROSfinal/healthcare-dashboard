@@ -1,7 +1,8 @@
-﻿import axios from "axios";
+import axios from "axios";
+import { supabase } from "../lib/supabase";
 
 const resolveBaseUrl = (): string => {
-  return import.meta.env.VITE_API_URL || "";
+  return import.meta.env.VITE_API_URL || import.meta.env.VITE_API_GATEWAY_URL || "http://localhost:3005";
 };
 
 export const api = axios.create({
@@ -12,10 +13,10 @@ export const api = axios.create({
   },
 });
 
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("access_token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+api.interceptors.request.use(async (config) => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.access_token) {
+    config.headers.Authorization = `Bearer ${session.access_token}`;
   }
   return config;
 });

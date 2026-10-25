@@ -1,8 +1,8 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, lazy, Suspense } from "react";
 import { createSocket } from "../services/socket";
 import type { Socket } from "socket.io-client";
 import { supabase } from "../lib/supabase";
-import SuperAdminMap from "../components/SuperAdminMap";
+const SuperAdminMap = lazy(() => import("../features/fleet-tracking/SuperAdminMap"));
 
 interface GlobalIncident {
   patientId: string;
@@ -132,7 +132,18 @@ export default function SuperAdminDashboard() {
       </div>
 
       <div className="mb-8 overflow-hidden rounded-2xl border border-slate-700 bg-slate-800 shadow-xl">
-        <SuperAdminMap emergencies={incidents} liveAmbulances={liveAmbulances} />
+        <Suspense
+          fallback={
+            <div className="flex h-96 w-full items-center justify-center bg-slate-800 text-slate-400">
+              <div className="flex items-center space-x-2 text-sm font-medium">
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+                <span>Loading Regional Fleet Radar...</span>
+              </div>
+            </div>
+          }
+        >
+          <SuperAdminMap emergencies={incidents} liveAmbulances={liveAmbulances} />
+        </Suspense>
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">

@@ -1,53 +1,59 @@
-import { useEffect, useState, useCallback, useMemo, memo } from "react";
+// filepath: F:\Work\Projects\KAIROS\healthcare-dashboard\src\pages\Dashboard.tsx
+import { useEffect, useState, useCallback, useMemo, memo, useRef, lazy, Suspense } from "react";
 import { createSocket } from "../services/socket";
 import type { Socket } from "socket.io-client";
 import type { EmergencyIncident } from "../types/emergency";
-import EmergencyMap from "../components/EmergencyMap";
-import FleetHeatmap from "../components/FleetHeatmap";
-import TelemetryReplayModal from "../components/TelemetryReplayModal";
+const EmergencyMap = lazy(() => import("../features/fleet-tracking/EmergencyMap"));
+const FleetHeatmap = lazy(() => import("../features/fleet-tracking/FleetHeatmap"));
+const TelemetryReplayModal = lazy(() => import("../components/TelemetryReplayModal"));
+import { useIncidentStream } from "../hooks/useIncidentStream";
+import { useAmbulanceTracking } from "../hooks/useAmbulanceTracking";
 import ResourceChecklistPanel from "../components/ResourceChecklistPanel";
 
 // Core Telemetry & Diagnostics
-import LiveEcgMonitor from "../components/LiveEcgMonitor";
-import LiveMedicationLedger from "../components/LiveMedicationLedger";
-import LivePocusViewer from "../components/LivePocusViewer";
-import LiveShockIndexMonitor from "../components/LiveShockIndexMonitor";
-import LiveStrokeMonitor from "../components/LiveStrokeMonitor";
-import LiveVentilatorMonitor from "../components/LiveVentilatorMonitor";
-import LiveBloodProductMonitor from "../components/LiveBloodProductMonitor";
-import LiveAbgMonitor from "../components/LiveAbgMonitor";
+import LiveEcgMonitor from "../features/clinical-telemetry/LiveEcgMonitor";
+import LiveMedicationLedger from "../features/clinical-telemetry/LiveMedicationLedger";
+import LivePocusViewer from "../features/clinical-telemetry/LivePocusViewer";
+import LiveShockIndexMonitor from "../features/clinical-telemetry/LiveShockIndexMonitor";
+import LiveStrokeMonitor from "../features/clinical-telemetry/LiveStrokeMonitor";
+import LiveVentilatorMonitor from "../features/clinical-telemetry/LiveVentilatorMonitor";
+import LiveBloodProductMonitor from "../features/clinical-telemetry/LiveBloodProductMonitor";
+import LiveAbgMonitor from "../features/clinical-telemetry/LiveAbgMonitor";
 
 // 25 Modular Clinical Domain Monitors
-import LiveBurnResuscitationTile from "../components/LiveBurnResuscitationTile";
-import LivePediatricBroselowTile from "../components/LivePediatricBroselowTile";
-import LiveTbiProtocolTile from "../components/LiveTbiProtocolTile";
-import LiveThermoregulationTile from "../components/LiveThermoregulationTile";
-import LiveObstetricTile from "../components/LiveObstetricTile";
-import LiveToxicologyTile from "../components/LiveToxicologyTile";
-import LiveSepsisPressorTile from "../components/LiveSepsisPressorTile";
-import LiveBehavioralCrisisTile from "../components/LiveBehavioralCrisisTile";
-import LiveThoracicDecompressionTile from "../components/LiveThoracicDecompressionTile";
-import LiveAcsCathLabTile from "../components/LiveAcsCathLabTile";
-import LiveAnaphylaxisAirwayTile from "../components/LiveAnaphylaxisAirwayTile";
-import LiveReboaTile from "../components/LiveReboaTile";
-import LiveLvadEcmocTile from "../components/LiveLvadEcmocTile";
-import LivePulmonaryEmbolismTile from "../components/LivePulmonaryEmbolismTile";
-import LiveDkaHhsTile from "../components/LiveDkaHhsTile";
-import LiveStatusEpilepticusTile from "../components/LiveStatusEpilepticusTile";
-import LiveHyperkalemiaTile from "../components/LiveHyperkalemiaTile";
-import LiveScapeAdhfTile from "../components/LiveScapeAdhfTile";
-import LiveEndocrineCrisisTile from "../components/LiveEndocrineCrisisTile";
-import LiveDrowningTile from "../components/LiveDrowningTile";
-import LiveMciCbrnTile from "../components/LiveMciCbrnTile";
-import LiveExtremityBlastTile from "../components/LiveExtremityBlastTile";
-import LiveSpineExtricationTile from "../components/LiveSpineExtricationTile";
+import LiveBurnResuscitationTile from "../features/clinical-telemetry/LiveBurnResuscitationTile";
+import LivePediatricBroselowTile from "../features/clinical-telemetry/LivePediatricBroselowTile";
+import LiveTbiProtocolTile from "../features/clinical-telemetry/LiveTbiProtocolTile";
+import LiveThermoregulationTile from "../features/clinical-telemetry/LiveThermoregulationTile";
+import LiveObstetricTile from "../features/clinical-telemetry/LiveObstetricTile";
+import LiveToxicologyTile from "../features/clinical-telemetry/LiveToxicologyTile";
+import LiveSepsisPressorTile from "../features/clinical-telemetry/LiveSepsisPressorTile";
+import LiveBehavioralCrisisTile from "../features/clinical-telemetry/LiveBehavioralCrisisTile";
+import LiveThoracicDecompressionTile from "../features/clinical-telemetry/LiveThoracicDecompressionTile";
+import LiveAcsCathLabTile from "../features/clinical-telemetry/LiveAcsCathLabTile";
+import LiveAnaphylaxisAirwayTile from "../features/clinical-telemetry/LiveAnaphylaxisAirwayTile";
+import LiveReboaTile from "../features/clinical-telemetry/LiveReboaTile";
+import LiveLvadEcmocTile from "../features/clinical-telemetry/LiveLvadEcmocTile";
+import LivePulmonaryEmbolismTile from "../features/clinical-telemetry/LivePulmonaryEmbolismTile";
+import LiveDkaHhsTile from "../features/clinical-telemetry/LiveDkaHhsTile";
+import LiveStatusEpilepticusTile from "../features/clinical-telemetry/LiveStatusEpilepticusTile";
+import LiveHyperkalemiaTile from "../features/clinical-telemetry/LiveHyperkalemiaTile";
+import LiveScapeAdhfTile from "../features/clinical-telemetry/LiveScapeAdhfTile";
+import LiveEndocrineCrisisTile from "../features/clinical-telemetry/LiveEndocrineCrisisTile";
+import LiveDrowningTile from "../features/clinical-telemetry/LiveDrowningTile";
+import LiveMciCbrnTile from "../features/clinical-telemetry/LiveMciCbrnTile";
+import LiveExtremityBlastTile from "../features/clinical-telemetry/LiveExtremityBlastTile";
+import LiveSpineExtricationTile from "../features/clinical-telemetry/LiveSpineExtricationTile";
 
 import TraumaBayReadinessModal from "../components/TraumaBayReadinessModal";
 import LiveTeleTriageModal from "../components/LiveTeleTriageModal";
 import { supabase } from "../lib/supabase";
 import { soundService } from "../services/audio";
-import { generateTraumaHandoverPDF, type ClinicalAuditRecord } from "../services/pdfService";
+import type { ClinicalAuditRecord } from "../services/pdfService";
 import { decryptTelemetryPayload } from "../utils/phiDecryptor";
+import { isDemoIncident, type DemoEmergencyType } from "../services/DemoOrchestrator";
+import { api } from "../services/api";
+import TopCommandBar, { type DashboardView } from "../components/TopCommandBar";
 
 type IncidentAction = "Accepted" | "Rejected";
 
@@ -98,11 +104,12 @@ interface VitalsAnalysis {
 }
 
 interface PatientVitalsData {
-  heartRate: string;
-  bloodPressure: string;
-  spo2: string;
+  heartRate?: string;
+  bloodPressure?: string;
+  spo2?: string;
   isEncrypted?: boolean;
   analysis?: VitalsAnalysis;
+  lastUpdatedMs?: number;
 }
 
 interface TraumaBayAlertPayload {
@@ -170,13 +177,16 @@ const MetricStatCard = memo(
     value: number;
     colorClass: string;
     subtitle?: string;
-  }) => (
-    <div className="rounded-2xl bg-white p-5 shadow-sm border border-slate-200/80">
-      <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{title}</p>
-      <p className={`mt-2 text-3xl font-black tracking-tight ${colorClass}`}>{value}</p>
-      {subtitle && <p className="mt-1 text-[11px] font-medium text-slate-400">{subtitle}</p>}
-    </div>
-  )
+  }) => {
+    const valueColor = colorClass === "text-slate-900" ? "text-slate-900 dark:text-white" : colorClass;
+    return (
+      <div className="rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 transition-colors">
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">{title}</p>
+        <p className={`mt-2 text-3xl font-black tracking-tight ${valueColor}`}>{value}</p>
+        {subtitle && <p className="mt-1 text-[11px] font-medium text-slate-400 dark:text-slate-400">{subtitle}</p>}
+      </div>
+    );
+  }
 );
 
 MetricStatCard.displayName = "MetricStatCard";
@@ -197,6 +207,7 @@ interface IncidentCardProps {
   onReject: () => void;
   onAckTrauma: () => void;
   onStartTeleTriage: (patientId: string) => void;
+  nowTick?: number;
 }
 
 const IncidentCard = memo(
@@ -216,17 +227,29 @@ const IncidentCard = memo(
     onReject,
     onAckTrauma,
     onStartTeleTriage,
+    nowTick,
   }: IncidentCardProps) => {
+    // --- Demo UI Highlighting ---
+    const isDemo = isDemoIncident(incident);
+    
     return (
       <div
-        className={`rounded-2xl border-l-8 bg-white p-6 shadow-md transition-all ${
+        className={`rounded-2xl border-l-8 p-6 shadow-md transition-all ${
           incident.action === "Accepted"
-            ? "border-green-600 shadow-green-900/5"
+            ? "bg-white border-green-600 shadow-green-900/5"
             : incident.action === "Rejected"
-            ? "border-red-600 opacity-60"
-            : "border-red-600"
+            ? "bg-white border-red-600 opacity-60"
+            : isDemo 
+            ? "bg-indigo-50 border-indigo-500 shadow-indigo-900/10" 
+            : "bg-white border-red-600"
         }`}
       >
+        {isDemo && (
+          <div className="mb-3 inline-flex items-center gap-2 rounded-lg bg-amber-500/15 border border-amber-500/40 px-3 py-1 font-mono text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
+            <span>⚠️</span>
+            <span>SYNTHETIC DEMO MODE — NON-OPERATIONAL SIMULATION</span>
+          </div>
+        )}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2
             className={`text-xl font-black tracking-wide ${
@@ -234,12 +257,20 @@ const IncidentCard = memo(
                 ? "text-green-600"
                 : incident.action === "Rejected"
                 ? "text-red-600"
+                : isDemo
+                ? "text-indigo-600"
                 : "text-red-600"
             }`}
           >
-            {incident.action === "Accepted"
-              ? "✅ Emergency Accepted"
-              : incident.action === "Rejected"
+            {incident.status === "COMPLETED" || incident.status === "RESOLVED"
+              ? "🏁 Emergency Completed & Finalized"
+              : incident.status === "ARRIVED"
+              ? "🏥 Ambulance Arrived at Trauma Bay"
+              : incident.status === "EN_ROUTE"
+              ? "🚑 Ambulance En Route to Hospital"
+              : incident.action === "Accepted" || incident.status === "ACCEPTED"
+              ? "✅ Emergency Accepted by Facility"
+              : incident.action === "Rejected" || incident.status === "REJECTED"
               ? "❌ Emergency Diverted"
               : "🚨 Active Dispatch Request"}
           </h2>
@@ -263,14 +294,16 @@ const IncidentCard = memo(
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Triage Tag</p>
             <span
               className={`inline-block mt-0.5 rounded px-2.5 py-0.5 text-xs font-black tracking-wide ${
-                incident.triageCategory === "CARDIAC" || incident.triageCategory === "TRAUMA"
+                isDemo
+                  ? "bg-indigo-500/10 text-indigo-700 border border-indigo-200"
+                  : incident.triageCategory === "CARDIAC" || incident.triageCategory === "TRAUMA"
                   ? "bg-red-500/10 text-red-600 border border-red-200"
                   : incident.triageCategory === "STROKE"
                   ? "bg-amber-500/10 text-amber-600 border border-amber-200"
                   : "bg-slate-100 text-slate-700"
               }`}
             >
-              {incident.triageCategory || "GENERAL"}
+              {incident.triageCategory || "GENERAL"} {isDemo && "(SIMULATION)"}
             </span>
           </div>
           <div>
@@ -278,11 +311,26 @@ const IncidentCard = memo(
             <p className="font-medium text-slate-700 text-sm truncate">{incident.medicalNotes || "None provided"}</p>
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Coordinates</p>
-            <p className="font-mono text-sm font-semibold text-slate-600">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Coordinates & Status</p>
+            <p className="font-mono text-xs font-semibold text-slate-600">
               {incident.location?.lat ? incident.location.lat.toFixed(4) : "0.0000"},{" "}
               {incident.location?.lng ? incident.location.lng.toFixed(4) : "0.0000"}
             </p>
+            <span
+              className={`inline-block mt-1 rounded px-2 py-0.5 text-[10px] font-black tracking-wide ${
+                incident.status === "COMPLETED" || incident.status === "RESOLVED"
+                  ? "bg-purple-500/10 text-purple-600 border border-purple-200"
+                  : incident.status === "ARRIVED"
+                  ? "bg-blue-500/10 text-blue-600 border border-blue-200"
+                  : incident.status === "EN_ROUTE"
+                  ? "bg-cyan-500/10 text-cyan-600 border border-cyan-200"
+                  : incident.action === "Accepted" || incident.status === "ACCEPTED"
+                  ? "bg-green-500/10 text-green-600 border border-green-200"
+                  : "bg-amber-500/10 text-amber-600 border border-amber-200"
+              }`}
+            >
+              {incident.status || (incident.action === "Accepted" ? "ACCEPTED" : "PENDING")}
+            </span>
           </div>
         </div>
 
@@ -310,36 +358,55 @@ const IncidentCard = memo(
         )}
 
         <div className="mt-4 grid gap-3 rounded-xl bg-slate-950 p-3 sm:grid-cols-4 border border-slate-800 text-white relative">
-          {vitals?.isEncrypted && (
-            <span className="absolute top-2 right-3 rounded bg-emerald-500/20 px-2 py-0.5 text-[9px] font-mono font-bold text-emerald-400 border border-emerald-500/40">
-              🔒 E2EE Decrypted (AES-GCM)
-            </span>
-          )}
+          <div className="absolute top-2 right-3 flex items-center gap-2">
+            {vitals?.lastUpdatedMs && nowTick && (nowTick - vitals.lastUpdatedMs > 30000) && (
+              <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[9px] font-mono font-bold text-amber-400 border border-amber-500/40 animate-pulse flex items-center gap-1">
+                <span>⚠️</span> STALE TELEMETRY (&gt;30s)
+              </span>
+            )}
+            {vitals?.isEncrypted && (
+              <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[9px] font-mono font-bold text-emerald-400 border border-emerald-500/40">
+                🔒 E2EE Decrypted (AES-GCM)
+              </span>
+            )}
+          </div>
           <div>
             <span className="text-[10px] font-bold uppercase text-slate-400">Heart Rate</span>
-            <p className="font-mono text-lg font-black text-red-400">{vitals?.heartRate ?? "115"} bpm</p>
+            <p className="font-mono text-lg font-black text-red-400">
+              {vitals?.heartRate ? `${vitals.heartRate} bpm` : "-- bpm"}
+            </p>
           </div>
           <div>
             <span className="text-[10px] font-bold uppercase text-slate-400">Blood Pressure</span>
-            <p className="font-mono text-lg font-black text-sky-400">{vitals?.bloodPressure ?? "120/80"}</p>
+            <p className="font-mono text-lg font-black text-sky-400">
+              {vitals?.bloodPressure ? `${vitals.bloodPressure} mmHg` : "--/-- mmHg"}
+            </p>
           </div>
           <div>
             <span className="text-[10px] font-bold uppercase text-slate-400">SpO2 Level</span>
-            <p className="font-mono text-lg font-black text-emerald-400">{vitals?.spo2 ?? "94"}%</p>
+            <p className="font-mono text-lg font-black text-emerald-400">
+              {vitals?.spo2 ? `${vitals.spo2}%` : "--%"}
+            </p>
           </div>
           <div>
             <span className="text-[10px] font-bold uppercase text-slate-400">Severity Metric</span>
-            <p
-              className={`text-sm font-black uppercase ${
-                vitals?.analysis?.severity === "CRITICAL"
-                  ? "text-red-400"
-                  : vitals?.analysis?.severity === "WARNING"
-                  ? "text-amber-400"
-                  : "text-emerald-400"
-              }`}
-            >
-              {vitals?.analysis?.severity ?? "NORMAL"}
-            </p>
+            {vitals?.analysis?.severity ? (
+              <p
+                className={`text-sm font-black uppercase ${
+                  vitals.analysis.severity === "CRITICAL"
+                    ? "text-red-400"
+                    : vitals.analysis.severity === "WARNING"
+                    ? "text-amber-400"
+                    : "text-emerald-400"
+                }`}
+              >
+                {vitals.analysis.severity}
+              </p>
+            ) : (
+              <p className="text-xs font-bold uppercase text-amber-400/90 bg-amber-500/10 rounded px-2 py-0.5 inline-block mt-0.5 border border-amber-500/20">
+                Awaiting Telemetry
+              </p>
+            )}
           </div>
         </div>
 
@@ -410,7 +477,7 @@ const IncidentCard = memo(
         <LiveEcgMonitor patientId={incident.patientId} socket={socket} />
         <LivePocusViewer patientId={incident.patientId} socket={socket} />
 
-        {/* 25 Domain Modular Diagnostic Tiles */}
+        {/* 25 Domain Modular Expansion Deck for the Active Patient */}
         <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
           {(selectedDomainFilter === "ALL" || selectedDomainFilter === "TRAUMA") && (
             <>
@@ -479,7 +546,7 @@ const IncidentCard = memo(
 
           <div className="mb-3 max-h-32 space-y-2 overflow-y-auto rounded-lg bg-slate-950 p-3 border border-slate-800">
             {!chats || chats.length === 0 ? (
-              <p className="text-center text-xs text-slate-500">No telemetry communications logged yet.</p>
+              <p className="text-center text-xs text-slate-300">No telemetry communications logged yet.</p>
             ) : (
               chats.map((chat, idx) => (
                 <div
@@ -523,7 +590,7 @@ const IncidentCard = memo(
           </div>
         </div>
 
-        {!incident.action && (
+        {(!incident.action && (!incident.status || incident.status === "PENDING")) && (
           <div className="mt-6 flex gap-4">
             <button
               onClick={onAccept}
@@ -551,14 +618,18 @@ const AuditLedgerTable = memo(
     auditLogs,
     onReplay,
     onExportPDF,
+    onExportFHIR,
     exportingId,
+    exportingFhirId,
   }: {
     auditLogs: ClinicalAuditRecord[];
     onReplay: (patientId: string) => void;
     onExportPDF: (record: ClinicalAuditRecord) => Promise<void> | void;
+    onExportFHIR?: (record: ClinicalAuditRecord) => Promise<void> | void;
     exportingId: string | null;
+    exportingFhirId?: string | null;
   }) => (
-    <div className="mt-8 rounded-2xl border border-slate-700 bg-slate-850 p-6 text-white shadow-xl">
+    <div className="mt-8 rounded-2xl border border-slate-700 bg-slate-900 p-6 text-white shadow-xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-lg font-bold">📋 Post-Trip Clinical Audit Ledger</h3>
@@ -584,7 +655,7 @@ const AuditLedgerTable = memo(
           <tbody>
             {auditLogs.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-6 text-center text-slate-500">
+                <td colSpan={5} className="py-6 text-center text-slate-300">
                   No archived audit records match current filter criteria.
                 </td>
               </tr>
@@ -619,6 +690,14 @@ const AuditLedgerTable = memo(
                       <span>{exportingId === log.patient_id ? "⏳" : "📄"}</span>
                       {exportingId === log.patient_id ? "Compiling..." : "Export 25-Domain PDF"}
                     </button>
+                    <button
+                      onClick={() => void onExportFHIR?.(log)}
+                      disabled={exportingFhirId === log.patient_id}
+                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-600/20 px-3 py-1.5 text-xs font-bold text-indigo-400 hover:bg-indigo-600 hover:text-white transition disabled:opacity-50 border border-indigo-500/20"
+                    >
+                      <span>{exportingFhirId === log.patient_id ? "⏳" : "📥"}</span>
+                      {exportingFhirId === log.patient_id ? "Exporting..." : "Export FHIR R4"}
+                    </button>
                   </td>
                 </tr>
               ))
@@ -632,14 +711,19 @@ const AuditLedgerTable = memo(
 
 AuditLedgerTable.displayName = "AuditLedgerTable";
 
-export default function Dashboard() {
-  const [incidents, setIncidents] = useState<IncidentWithAction[]>([]);
-  const [analytics, setAnalytics] = useState<HospitalAnalytics[]>([]);
+export default function Dashboard({
+  activeView = "COMMAND",
+  onViewChange = () => {},
+}: {
+  activeView?: DashboardView;
+  onViewChange?: (view: DashboardView) => void;
+}) {
+
   const [hospitalName, setHospitalName] = useState("Hospital");
   const [hospitalId, setHospitalId] = useState<string | null>(null);
+  const [analytics, setAnalytics] = useState<HospitalAnalytics[]>([]);
   const [availableBeds, setAvailableBeds] = useState<number>(0);
   const [updatingBeds, setUpdatingBeds] = useState(false);
-  const [liveAmbulances, setLiveAmbulances] = useState<Record<string, { lat: number; lng: number; heading?: number }>>({});
   const [patientVitals, setPatientVitals] = useState<Record<string, PatientVitalsData>>({});
   const [criticalAlarms, setCriticalAlarms] = useState<Record<string, { alerts: string[]; suggestedAction: string; score: number }>>({});
   const [auditLogs, setAuditLogs] = useState<ClinicalAuditRecord[]>([]);
@@ -654,27 +738,38 @@ export default function Dashboard() {
   const [domainFilter, setDomainFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isAudioMuted, setIsAudioMuted] = useState<boolean>(() => localStorage.getItem("KAIROS_AUDIO_MUTED") === "true");
+  const isAudioMutedRef = useRef(isAudioMuted);
   const [exportingPdfId, setExportingPdfId] = useState<string | null>(null);
 
   const [activeSocket, setActiveSocket] = useState<Socket | null>(null);
+  const [socketStatus, setSocketStatus] = useState<'CONNECTED' | 'RECONNECTING' | 'DISCONNECTED'>('DISCONNECTED');
+  const [nowTick, setNowTick] = useState<number>(Date.now());
   const [clinicalUpdates, setClinicalUpdates] = useState<Record<string, any[]>>({});
+
+  useEffect(() => {
+    const tickInterval = setInterval(() => {
+      setNowTick(Date.now());
+    }, 5000);
+    return () => clearInterval(tickInterval);
+  }, []);
 
   const toggleAudio = useCallback(() => {
     setIsAudioMuted((prev) => {
       const next = !prev;
+      isAudioMutedRef.current = next;
       localStorage.setItem("KAIROS_AUDIO_MUTED", String(next));
       return next;
     });
   }, []);
 
   const triggerChime = useCallback(() => {
-    if (isAudioMuted) return;
+    if (isAudioMutedRef.current) return;
     try {
       soundService.playEmergencyChime();
     } catch (err) {
       console.warn("Audio chime prevented:", err);
     }
-  }, [isAudioMuted]);
+  }, []);
 
   const fetchAuditLogs = useCallback(async () => {
     const { data, error } = await supabase
@@ -698,6 +793,112 @@ export default function Dashboard() {
     if (!error && data) setAnalytics(data as unknown as HospitalAnalytics[]);
   }, [hospitalId]);
 
+  // --- Auto-Accept Demo Dispatch Logic ---
+  const executeAcceptIncident = useCallback(async (incidentId: string, patientId: string, hName: string) => {
+    activeSocket?.emit("HOSPITAL_ACCEPTED", { patientId, hospitalName: hName, hospitalId });
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      await fetch(`${API_BASE_URL}/api/v1/sos/incidents/${incidentId}/transition`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json', 
+          Authorization: `Bearer ${session?.access_token}` 
+        },
+        body: JSON.stringify({ 
+          targetStatus: 'ACCEPTED', 
+          role: 'HOSPITAL', 
+          hospitalId: session?.user?.app_metadata?.hospital_id || hospitalId || 'HOSP-CHENNAI-01',
+          hospitalName: hName
+        })
+      });
+      setTimeout(() => void fetchAnalytics(), 1000);
+    } catch (err) {
+      console.error("Direct auto-accept failed:", err);
+    }
+  }, [activeSocket, hospitalId, fetchAnalytics]);
+
+  // Unified Incident Stream Hook (Dual-channel CDC, Monotonic Ordering, Reconnect Resilience)
+  const {
+    incidents,
+    autoAcceptDemos,
+    setAutoAcceptDemos,
+    refreshIncidents,
+    ingestSocketIncident,
+    updateIncidentStatus,
+    removeResolvedIncident,
+  } = useIncidentStream({
+    hospitalName,
+    onAutoAccept: (inc) => executeAcceptIncident(inc.id || inc.incidentId || '', inc.patientId, inc.hospitalName),
+  });
+
+  const [isInjectingDemo, setIsInjectingDemo] = useState(false);
+
+  const injectDemoIncident = useCallback(async (type: DemoEmergencyType = 'STEMI') => {
+    if (isInjectingDemo) return;
+    setIsInjectingDemo(true);
+
+    const patientId = `SYNTH_${type}_${Date.now()}`;
+    let triageCategory = 'CARDIAC';
+    let medicalNotes = '54M, acute crushing chest pain with radiation to jaw. ST-elevation in V2-V4.';
+    let isSuspectedCardiac = false;
+    let isSuspectedStroke = false;
+    let isSuspectedTrauma = false;
+
+    if (type === 'STEMI') {
+      triageCategory = 'CARDIAC / STEMI';
+      isSuspectedCardiac = true;
+      medicalNotes = '54M, acute crushing chest pain with radiation to jaw. ST-elevation in V2-V4.';
+    } else if (type === 'TRAUMA') {
+      triageCategory = 'POLYTRAUMA';
+      isSuspectedTrauma = true;
+      medicalNotes = 'Pedestrian struck by motor vehicle at high speed. Unstable pelvis, GCS 13.';
+    } else if (type === 'STROKE') {
+      triageCategory = 'CVA / STROKE';
+      isSuspectedStroke = true;
+      medicalNotes = '68F with sudden left-sided hemiparesis and facial droop. LKW 40 minutes.';
+    } else if (type === 'PEDIATRIC') {
+      triageCategory = 'PEDIATRIC / RESPIRATORY';
+      medicalNotes = '4yo female, severe respiratory distress, wheezing, weight 16kg. Broselow tape: Red.';
+    } else if (type === 'OMNI_CRISIS') {
+      triageCategory = 'CRITICAL / MULTI-SYSTEM';
+      isSuspectedCardiac = true;
+      isSuspectedTrauma = true;
+      medicalNotes = '[DEMO] 45M, Poly-trauma + STEMI + Sepsis. HR 145, BP 70/40. AI Vision ECG & POCUS required. WebRTC Tele-Triage standing by.';
+    }
+
+    try {
+      const payload = {
+        patientId,
+        latitude: 13.0450 + (Math.random() - 0.5) * 0.02,
+        longitude: 80.2350 + (Math.random() - 0.5) * 0.02,
+        triageCategory,
+        medicalNotes,
+        isDemo: true,
+        isSuspectedCardiac,
+        isSuspectedStroke,
+        isSuspectedTrauma,
+      };
+
+      const res = await api.post('/api/v1/sos', payload, {
+        headers: { 'x-kairos-demo-mode': 'true' },
+      });
+
+      console.log('⚡ [Dashboard] Real-API Quick Demo dispatched successfully:', res.data);
+      await refreshIncidents();
+    } catch (err: any) {
+      console.error('❌ [Dashboard] Real-API Quick Demo dispatch failed:', err);
+      const msg = err.response?.data?.message || err.message || 'Unknown network error';
+      alert(`Quick Demo dispatch rejected by state gateway: ${Array.isArray(msg) ? msg.join(', ') : msg}`);
+    } finally {
+      setIsInjectingDemo(false);
+    }
+  }, [isInjectingDemo, refreshIncidents]);
+
+  // Ambulance Tracking Hook (Deduplication across Socket.IO and Supabase CDC)
+  const {
+    liveAmbulances,
+  } = useAmbulanceTracking(activeSocket, undefined, undefined, { enableSupabaseCdc: true });
+
   useEffect(() => {
     let isMounted = true;
 
@@ -708,52 +909,30 @@ export default function Dashboard() {
       } = await supabase.auth.getUser();
 
       if (userError || !user || !isMounted) return;
-      setHospitalId(user.id);
+      const metadataHospId = (user.app_metadata?.hospital_id as string) || (user.user_metadata?.hospital_id as string) || user.id;
+      setHospitalId(metadataHospId);
 
-      const { data: hospData, error: hospError } = await supabase
+      let { data: hospData } = await supabase
         .from("hospitals")
-        .select("name, available_beds")
-        .eq("id", user.id)
-        .single();
+        .select("id, name, available_beds")
+        .eq("id", metadataHospId)
+        .maybeSingle();
 
-      if (!hospError && hospData && isMounted) {
-        setHospitalName(hospData.name);
-        setAvailableBeds(hospData.available_beds ?? 0);
+      if (!hospData) {
+        const { data: fallbackHosp } = await supabase
+          .from("hospitals")
+          .select("id, name, available_beds")
+          .limit(1)
+          .maybeSingle();
+        if (fallbackHosp) {
+          hospData = fallbackHosp;
+          setHospitalId(fallbackHosp.id);
+        }
       }
 
-      const { data: incidentData, error: incError } = await supabase
-        .from("EmergencyIncident")
-        .select("*")
-        .eq("assigned_hospital_id", user.id)
-        .eq("status", "PENDING")
-        .order("createdAt", { ascending: false })
-        .limit(10);
-
-      if (!incError && incidentData && isMounted) {
-        const mapped: IncidentWithAction[] = (incidentData as unknown as RawIncidentPayload[]).map((incident) => {
-          const eta =
-            incident.etaMinutes ??
-            incident.eta_minutes ??
-            (incident.eta_seconds ? Math.round(Number(incident.eta_seconds) / 60) : 5);
-
-          const durationSeconds = Number(eta) * 60;
-
-          return {
-            patientId: String(incident.patientId || incident.patient_id || "UNKNOWN"),
-            hospitalName: String(incident.assigned_hospital_name || "Hospital"),
-            etaMinutes: Number(eta),
-            remainingSeconds: durationSeconds,
-            targetArrivalEpochMs: Date.now() + durationSeconds * 1000,
-            routeCoordinates: incident.routeCoordinates || [],
-            triageCategory: String(incident.triageCategory || incident.triage_category || "GENERAL"),
-            medicalNotes: String(incident.medicalNotes || incident.medical_notes || "None provided"),
-            location: {
-              lat: Number(incident.latitude ?? incident.lat ?? incident.location?.lat ?? 0),
-              lng: Number(incident.longitude ?? incident.lng ?? incident.location?.lng ?? 0),
-            },
-          };
-        });
-        setIncidents(mapped);
+      if (hospData && isMounted) {
+        setHospitalName(hospData.name);
+        setAvailableBeds(hospData.available_beds ?? 0);
       }
 
       const { data: initialAnalytics } = await supabase
@@ -782,50 +961,49 @@ export default function Dashboard() {
     };
   }, []);
 
-useEffect(() => {
+  useEffect(() => {
     const token = localStorage.getItem("access_token");
     if (!token) return;
 
     const socketInstance = createSocket(token);
 
-    // Call setActiveSocket via requestAnimationFrame or direct tick without storing unused timer variable
     const timerId = window.setTimeout(() => {
       setActiveSocket(socketInstance);
     }, 0);
 
-    const handleEmergency = (raw: RawIncidentPayload) => {
-      triggerChime();
-      const eta = raw.etaMinutes ?? raw.eta_minutes ?? 5;
-      const durationSeconds = Number(eta) * 60;
-
-      const mappedIncident: IncidentWithAction = {
-        patientId: String(raw.patientId || raw.patient_id || "UNKNOWN"),
-        hospitalName: String(raw.hospitalName || "Hospital"),
-        etaMinutes: Number(eta),
-        remainingSeconds: durationSeconds,
-        targetArrivalEpochMs: Date.now() + durationSeconds * 1000,
-        routeCoordinates: raw.routeCoordinates || [],
-        triageCategory: String(raw.triageCategory || raw.triage_category || "GENERAL"),
-        medicalNotes: String(raw.medicalNotes || raw.medical_notes || "None provided"),
-        location: {
-          lat: Number(raw.latitude ?? raw.lat ?? raw.location?.lat ?? 0),
-          lng: Number(raw.longitude ?? raw.lng ?? raw.location?.lng ?? 0),
-        },
-      };
-
-      setIncidents((prev) => [mappedIncident, ...prev]);
+    const handleConnect = () => {
+      setSocketStatus("CONNECTED");
+    };
+    const handleDisconnect = () => {
+      setSocketStatus("DISCONNECTED");
+    };
+    const handleConnectError = () => {
+      setSocketStatus("RECONNECTING");
     };
 
-    const handleAmbulanceLocation = (payload: {
-      patientId: string;
-      lat: number;
-      lng: number;
-      heading?: number;
-    }) => {
-      setLiveAmbulances((prev) => ({
-        ...prev,
-        [payload.patientId]: { lat: payload.lat, lng: payload.lng, heading: payload.heading },
-      }));
+    socketInstance.on("connect", handleConnect);
+    socketInstance.on("disconnect", handleDisconnect);
+    socketInstance.on("connect_error", handleConnectError);
+    const handleReconnect = () => {
+      setSocketStatus("CONNECTED");
+      void refreshIncidents();
+      void fetchAuditLogs();
+      void fetchAnalytics();
+    };
+
+    socketInstance.on("connect", handleConnect);
+    socketInstance.on("disconnect", handleDisconnect);
+    socketInstance.on("connect_error", handleConnectError);
+    socketInstance.io?.on("reconnect_attempt", handleConnectError);
+    socketInstance.io?.on("reconnect", handleReconnect);
+
+    if (socketInstance.connected) {
+      setSocketStatus("CONNECTED");
+    }
+
+    const handleEmergency = (raw: RawIncidentPayload) => {
+      triggerChime();
+      ingestSocketIncident(raw);
     };
 
     const handleVitalsUpdate = async (payload: {
@@ -859,6 +1037,7 @@ useEffect(() => {
           spo2: finalSpo2,
           isEncrypted,
           analysis: payload.analysis,
+          lastUpdatedMs: Date.now(),
         },
       }));
     };
@@ -870,24 +1049,13 @@ useEffect(() => {
       currentLocation?: { latitude: number; longitude: number; speed?: number; heading?: number };
       latestVitals?: { heartRate?: string; bloodPressure?: string; spo2?: string };
     }) => {
-      if (payload.currentLocation) {
-        setLiveAmbulances((prev) => ({
-          ...prev,
-          [payload.patientId]: {
-            lat: payload.currentLocation!.latitude,
-            lng: payload.currentLocation!.longitude,
-            heading: payload.currentLocation!.heading,
-          },
-        }));
-      }
-
-      if (payload.latestVitals?.heartRate) {
+      if (payload.latestVitals) {
         let finalHr = payload.latestVitals.heartRate;
-        let finalBp = payload.latestVitals.bloodPressure || "120/80";
-        let finalSpo2 = payload.latestVitals.spo2 || "98";
+        let finalBp = payload.latestVitals.bloodPressure;
+        let finalSpo2 = payload.latestVitals.spo2;
         let isEncrypted = false;
 
-        if (finalHr.startsWith("ENC:")) {
+        if (finalHr && finalHr.startsWith("ENC:")) {
           const decrypted = await decryptTelemetryPayload(payload.incidentId || '', finalHr);
           if (decrypted) {
             finalHr = decrypted.heartRate;
@@ -905,6 +1073,7 @@ useEffect(() => {
             bloodPressure: finalBp,
             spo2: finalSpo2,
             isEncrypted,
+            lastUpdatedMs: Date.now(),
           },
         }));
       }
@@ -947,10 +1116,28 @@ useEffect(() => {
     };
 
     const handlePatientArrived = (payload: { patientId: string }) => {
-      setIncidents((prev) => prev.filter((inc) => inc.patientId !== payload.patientId));
+      // Workstream C: ARRIVED state stays visible until HANDOVER_FINALIZED / RESOLVED
+      updateIncidentStatus(payload.patientId, 'ARRIVED', { remainingSeconds: 0 });
       setTimeout(() => {
         void fetchAuditLogs();
       }, 1200);
+    };
+
+    const handleHandoverFinalized = (payload: { patientId: string; incidentId?: string }) => {
+      // Authoritative dismissal upon handover completion
+      removeResolvedIncident(payload.patientId, payload.incidentId);
+      void fetchAuditLogs();
+      void fetchAnalytics();
+    };
+
+    const handleIncidentStateChanged = (payload: { patientId: string; incidentId?: string; status: string }) => {
+      if (payload.status === 'COMPLETED' || payload.status === 'RESOLVED') {
+        removeResolvedIncident(payload.patientId, payload.incidentId);
+        void fetchAuditLogs();
+        void fetchAnalytics();
+      } else {
+        updateIncidentStatus(payload.patientId, payload.status);
+      }
     };
 
     const handleTraumaBayEscalated = (data: TraumaBayAlertPayload) => {
@@ -964,12 +1151,13 @@ useEffect(() => {
     };
 
     socketInstance.on("EMERGENCY_BROADCAST", handleEmergency);
-    socketInstance.on("AMBULANCE_LOCATION_UPDATE", handleAmbulanceLocation);
     socketInstance.on("HOSPITAL_VITALS_UPDATE", handleVitalsUpdate);
     socketInstance.on("HOSPITAL_TELEMETRY_TRACK_STREAM", handleTelemetryTrackStream);
     socketInstance.on("CRITICAL_VITALS_ALARM", handleCriticalVitalsAlarm);
     socketInstance.on("HOSPITAL_CHAT_MESSAGE", handleHospitalChat);
     socketInstance.on("HOSPITAL_PATIENT_ARRIVED", handlePatientArrived);
+    socketInstance.on("HANDOVER_FINALIZED", handleHandoverFinalized);
+    socketInstance.on("INCIDENT_STATE_CHANGED", handleIncidentStateChanged);
     socketInstance.on("TRAUMA_BAY_ESCALATED", handleTraumaBayEscalated);
     socketInstance.on("WEBRTC_INCOMING_CALL", handleIncomingCall);
     socketInstance.on("CLINICAL_UPDATE", (data) => {
@@ -982,13 +1170,19 @@ useEffect(() => {
     });
 
     return () => {
+      socketInstance.off("connect", handleConnect);
+      socketInstance.off("disconnect", handleDisconnect);
+      socketInstance.off("connect_error", handleConnectError);
+      socketInstance.io?.off("reconnect_attempt", handleConnectError);
+      socketInstance.io?.off("reconnect", handleReconnect);
       socketInstance.off("EMERGENCY_BROADCAST", handleEmergency);
-      socketInstance.off("AMBULANCE_LOCATION_UPDATE", handleAmbulanceLocation);
       socketInstance.off("HOSPITAL_VITALS_UPDATE", handleVitalsUpdate);
       socketInstance.off("HOSPITAL_TELEMETRY_TRACK_STREAM", handleTelemetryTrackStream);
       socketInstance.off("CRITICAL_VITALS_ALARM", handleCriticalVitalsAlarm);
       socketInstance.off("HOSPITAL_CHAT_MESSAGE", handleHospitalChat);
       socketInstance.off("HOSPITAL_PATIENT_ARRIVED", handlePatientArrived);
+      socketInstance.off("HANDOVER_FINALIZED", handleHandoverFinalized);
+      socketInstance.off("INCIDENT_STATE_CHANGED", handleIncidentStateChanged);
       socketInstance.off("TRAUMA_BAY_ESCALATED", handleTraumaBayEscalated);
       socketInstance.off("WEBRTC_INCOMING_CALL", handleIncomingCall);
       socketInstance.off("CLINICAL_UPDATE");
@@ -996,7 +1190,7 @@ useEffect(() => {
       socketInstance.disconnect();
       setActiveSocket(null);
     };
-  }, [fetchAuditLogs, triggerChime]);
+  }, [fetchAuditLogs, fetchAnalytics, refreshIncidents, triggerChime, ingestSocketIncident, updateIncidentStatus, removeResolvedIncident]);
 
 
   const updateBedCapacity = useCallback(
@@ -1025,28 +1219,30 @@ useEffect(() => {
   );
 
   const handleAccept = useCallback(
-    (patientId: string, hospitalNameParam: string, index: number) => {
-      activeSocket?.emit("HOSPITAL_ACCEPTED", { patientId, hospitalName: hospitalNameParam });
+    async (patientId: string, hospitalNameParam: string, index: number) => {
+      const inc = incidents[index];
+      if (inc?.id) {
+        await executeAcceptIncident(inc.id, patientId, hospitalNameParam || hospitalName);
+      }
+
       void updateBedCapacity(Math.max(0, availableBeds - 1));
 
-      setIncidents((prev) => prev.map((inc, i) => (i === index ? { ...inc, action: "Accepted" } : inc)));
-      setTimeout(() => {
-        void fetchAnalytics();
-      }, 1000);
+      updateIncidentStatus(inc?.id || patientId, "ACCEPTED", { action: "Accepted" });
     },
-    [activeSocket, availableBeds, updateBedCapacity, fetchAnalytics]
+    [availableBeds, updateBedCapacity, hospitalName, incidents, updateIncidentStatus, executeAcceptIncident]
   );
 
   const handleReject = useCallback(
     (patientId: string, hospitalNameParam: string, index: number) => {
+      const inc = incidents[index];
       activeSocket?.emit("HOSPITAL_REJECTED", { patientId, hospitalName: hospitalNameParam });
 
-      setIncidents((prev) => prev.map((inc, i) => (i === index ? { ...inc, action: "Rejected" } : inc)));
+      updateIncidentStatus(inc?.id || patientId, "REJECTED", { action: "Rejected" });
       setTimeout(() => {
         void fetchAnalytics();
       }, 1000);
     },
-    [activeSocket, fetchAnalytics]
+    [activeSocket, fetchAnalytics, incidents, updateIncidentStatus]
   );
 
   const handleSendReply = useCallback(
@@ -1101,15 +1297,53 @@ useEffect(() => {
     [hospitalId, activeSocket]
   );
 
+  const [exportingFhirId, setExportingFhirId] = useState<string | null>(null);
+
   const handleExportPdf = useCallback(async (record: ClinicalAuditRecord) => {
     try {
       setExportingPdfId(record.patient_id);
+      const { generateTraumaHandoverPDF } = await import("../services/pdfService");
       await generateTraumaHandoverPDF(record);
     } catch (err) {
       console.error("Failed to generate PDF handover:", err);
       alert("Error generating certified PDF report. Please verify record history.");
     } finally {
       setExportingPdfId(null);
+    }
+  }, []);
+
+  const handleExportFhir = useCallback(async (record: ClinicalAuditRecord) => {
+    try {
+      setExportingFhirId(record.patient_id);
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token || localStorage.getItem("access_token");
+
+      const res = await fetch(`${API_BASE_URL}/api/v1/sos/fhir/incident/${record.patient_id}`, {
+        headers: {
+          Authorization: `Bearer ${token || ''}`,
+        },
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      }
+
+      const bundle = await res.json();
+      const jsonStr = JSON.stringify(bundle, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/fhir+json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `KAIROS_FHIR_R4_${record.patient_id}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err: unknown) {
+      console.error("Failed to export FHIR R4 bundle:", err);
+      alert("Error exporting FHIR R4 transaction bundle. Please verify API Gateway connectivity.");
+    } finally {
+      setExportingFhirId(null);
     }
   }, []);
 
@@ -1140,137 +1374,132 @@ useEffect(() => {
   const totalRejected = analytics.reduce((acc, h) => acc + Number(h.rejected_cases || 0), 0);
 
   return (
-    <div className="min-h-screen bg-slate-100 p-6 md:p-8 font-sans">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-black text-slate-900 tracking-tight">{hospitalName} Emergency Command</h1>
-            <span className="rounded-full bg-red-600/10 px-2.5 py-0.5 text-xs font-black text-red-600 border border-red-200">
-              25-DOMAIN UNIFIED GRID
+    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 dark:text-slate-100 p-4 sm:p-6 md:p-8 font-sans transition-colors">
+      <div className="max-w-[1600px] mx-auto">
+        {socketStatus !== "CONNECTED" && (
+          <div className="sticky top-0 z-50 mb-4 flex items-center justify-between rounded-2xl border border-red-500 bg-red-600 px-4 py-3 text-white shadow-xl animate-pulse">
+            <div className="flex items-center gap-3">
+              <span className="text-xl">⚠️</span>
+              <div>
+                <p className="font-mono text-xs font-black uppercase tracking-wider">
+                  TELEMETRY GATEWAY DISCONNECTED — DISPLAYED DATA IS FROZEN
+                </p>
+                <p className="text-[11px] text-red-100">
+                  {socketStatus === "RECONNECTING"
+                    ? "Attempting automatic reconnection to API Gateway (:3005)..."
+                    : "Socket link severed. Check network connectivity or API Gateway service."}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-lg bg-black/30 px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider">
+              {socketStatus}
             </span>
           </div>
-          <p className="text-sm text-slate-500 font-medium">
-            Full Pre-Hospital Diagnostic Resuscitation & Multispecialty Telemetry
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={toggleAudio}
-            className={`rounded-2xl border px-4 py-3 text-xs font-bold transition flex items-center gap-2 shadow-sm ${
-              isAudioMuted
-                ? "bg-slate-200 border-slate-300 text-slate-600 hover:bg-slate-300"
-                : "bg-white border-slate-200 text-emerald-600 hover:border-emerald-300"
-            }`}
-          >
-            <span>{isAudioMuted ? "🔇" : "🔔"}</span>
-            <span>{isAudioMuted ? "Audio Muted" : "Chime Active"}</span>
-          </button>
-
-          <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-2.5 shadow-sm">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Available Beds</p>
-              <p className="text-2xl font-black text-blue-600">{availableBeds}</p>
-            </div>
-            <div className="flex gap-1.5 border-l border-slate-200 pl-4">
-              <button
-                onClick={() => void updateBedCapacity(availableBeds - 1)}
-                disabled={updatingBeds || availableBeds <= 0}
-                className="rounded-lg bg-red-50 px-3 py-1 font-bold text-red-600 hover:bg-red-100 disabled:opacity-40 transition"
-              >
-                -
-              </button>
-              <button
-                onClick={() => void updateBedCapacity(availableBeds + 1)}
-                disabled={updatingBeds}
-                className="rounded-lg bg-green-50 px-3 py-1 font-bold text-green-600 hover:bg-green-100 disabled:opacity-40 transition"
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <section className="mb-6 grid gap-4 sm:grid-cols-3">
-        <MetricStatCard
-          title="Total Dispatches"
-          value={totalEmergencies}
-          colorClass="text-slate-900"
-          subtitle="Archived + active field requests"
+        )}
+        <TopCommandBar
+          activeView={activeView}
+          onViewChange={onViewChange}
+          hospitalName={hospitalName}
+          availableBeds={availableBeds}
+          updatingBeds={updatingBeds}
+          onUpdateBedCapacity={(b) => void updateBedCapacity(b)}
+          isAudioMuted={isAudioMuted}
+          onToggleAudio={toggleAudio}
+          autoAcceptDemos={autoAcceptDemos}
+          onToggleAutoAcceptDemos={setAutoAcceptDemos}
+          onQuickDemoIncident={injectDemoIncident}
         />
-        <MetricStatCard
-          title="Confirmed Cases Accepted"
-          value={totalAccepted}
-          colorClass="text-green-600"
-          subtitle="In-transit & pre-hospital care"
-        />
-        <MetricStatCard
-          title="Diverted Facilities"
-          value={totalRejected}
-          colorClass="text-red-600"
-          subtitle="Re-routed via auto failover"
-        />
-      </section>
 
-      {/* Filter Tabs */}
-      <section className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Triage:</span>
-          {["ALL", "CARDIAC", "TRAUMA", "STROKE", "GENERAL"].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setTriageFilter(cat)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                triageFilter === cat
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 ml-4 mr-1">Domain Grid:</span>
-          {["ALL", "TRAUMA", "CARDIAC", "NEURO", "METABOLIC", "PEDS_OB"].map((dom) => (
-            <button
-              key={dom}
-              onClick={() => setDomainFilter(dom)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                domainFilter === dom
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "bg-blue-50 text-blue-600 hover:bg-blue-100"
-              }`}
-            >
-              {dom}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex-1 min-w-60 max-w-md">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search patient ID or clinical findings..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-blue-500 focus:bg-white transition"
+        <section className="mb-6 grid gap-4 sm:grid-cols-3">
+          <MetricStatCard
+            title="Total Dispatches"
+            value={totalEmergencies}
+            colorClass="text-slate-900"
+            subtitle="Archived + active field requests"
           />
-        </div>
-      </section>
+          <MetricStatCard
+            title="Confirmed Cases Accepted"
+            value={totalAccepted}
+            colorClass="text-green-600"
+            subtitle="In-transit & pre-hospital care"
+          />
+          <MetricStatCard
+            title="Diverted Facilities"
+            value={totalRejected}
+            colorClass="text-red-600"
+            subtitle="Re-routed via auto failover"
+          />
+        </section>
 
-      <section className="mb-8 overflow-hidden rounded-2xl bg-white shadow-sm border border-slate-200">
-        <EmergencyMap emergencies={filteredIncidents} liveAmbulances={liveAmbulances} />
-      </section>
+        {/* Filter Tabs */}
+        <section className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm transition-colors">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Triage:</span>
+            {["ALL", "CARDIAC", "TRAUMA", "STROKE", "GENERAL"].map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setTriageFilter(cat)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  triageFilter === cat
+                    ? "bg-slate-900 text-white shadow-sm dark:bg-sky-600 dark:text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 ml-4 mr-1">Domain Grid:</span>
+            {["ALL", "TRAUMA", "CARDIAC", "NEURO", "METABOLIC", "PEDS_OB"].map((dom) => (
+              <button
+                key={dom}
+                onClick={() => setDomainFilter(dom)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  domainFilter === dom
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:hover:bg-blue-900/60"
+                }`}
+              >
+                {dom}
+              </button>
+            ))}
+          </div>
 
-      {/* Active Incidents Stream with Full 25-Domain Monitoring Deck */}
-      <section className="space-y-4 mb-8">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900">Active Incident Resuscitation Stream</h2>
-          <span className="text-xs font-bold text-slate-400">{filteredIncidents.length} Active Unit(s)</span>
-        </div>
+          <div className="flex-1 min-w-60 max-w-md">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search patient ID or clinical findings..."
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 transition"
+            />
+          </div>
+        </section>
 
-        {filteredIncidents.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <p className="text-slate-500 font-medium">No incoming emergency incidents matching current filters.</p>
+        <section className="mb-8 overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm border border-slate-200 dark:border-slate-800 transition-colors">
+          <Suspense
+            fallback={
+              <div className="flex h-96 w-full items-center justify-center bg-slate-900/40 text-slate-400">
+                <div className="flex items-center space-x-2 text-sm font-medium">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+                  <span>Loading Live Fleet Map...</span>
+                </div>
+              </div>
+            }
+          >
+            <EmergencyMap emergencies={filteredIncidents} liveAmbulances={liveAmbulances} nowTick={nowTick} />
+          </Suspense>
+        </section>
+
+        {/* Active Incidents Stream with Full 25-Domain Monitoring Deck */}
+        <section className="space-y-4 mb-8">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Active Incident Resuscitation Stream</h2>
+            <span className="text-xs font-bold text-slate-400">{filteredIncidents.length} Active Unit(s)</span>
+          </div>
+
+          {filteredIncidents.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center shadow-sm">
+            <p className="text-slate-300 font-medium">No incoming emergency incidents matching current filters.</p>
           </div>
         ) : (
           filteredIncidents.map((incident, index) => (
@@ -1298,6 +1527,7 @@ useEffect(() => {
                   });
                   setActiveVideoCallPatientId(patientId);
                 }}
+                nowTick={nowTick}
               />
 
               {/* 25 Domain Modular Expansion Deck for the Active Patient */}
@@ -1360,27 +1590,51 @@ useEffect(() => {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-bold text-slate-900">Regional Incident Demand & Fleet Saturation</h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-400">
               Spatial density calculated by clinical severity and live GPS ambulance positioning.
             </p>
           </div>
         </div>
-        <FleetHeatmap apiBaseUrl={API_BASE_URL} liveAmbulances={liveAmbulances} />
+        <Suspense
+          fallback={
+            <div className="flex h-64 w-full items-center justify-center bg-slate-900/40 text-slate-400">
+              <div className="flex items-center space-x-2 text-sm font-medium">
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+                <span>Loading Fleet Density Heatmap...</span>
+              </div>
+            </div>
+          }
+        >
+          <FleetHeatmap apiBaseUrl={API_BASE_URL} liveAmbulances={liveAmbulances} />
+        </Suspense>
       </section>
 
       <AuditLedgerTable
         auditLogs={filteredAuditLogs}
         onReplay={(patientId) => setReplayPatientId(patientId)}
         onExportPDF={(record) => void handleExportPdf(record)}
+        onExportFHIR={(record) => void handleExportFhir(record)}
         exportingId={exportingPdfId}
+        exportingFhirId={exportingFhirId}
       />
 
       {replayPatientId && (
-        <TelemetryReplayModal
-          patientId={replayPatientId}
-          onClose={() => setReplayPatientId(null)}
-          apiBaseUrl={API_BASE_URL}
-        />
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+              <div className="flex items-center space-x-3 rounded-xl bg-slate-900 p-6 text-white shadow-2xl">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+                <span className="font-medium text-sm">Initializing Telemetry Replay Engine...</span>
+              </div>
+            </div>
+          }
+        >
+          <TelemetryReplayModal
+            patientId={replayPatientId}
+            onClose={() => setReplayPatientId(null)}
+            apiBaseUrl={API_BASE_URL}
+          />
+        </Suspense>
       )}
 
       {traumaEscalationData && (
@@ -1399,6 +1653,7 @@ useEffect(() => {
           onClose={() => setActiveVideoCallPatientId(null)}
         />
       )}
+      </div>
     </div>
   );
 }
