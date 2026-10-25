@@ -25,6 +25,7 @@ import { appendDrowningSection } from './sections/drowningPdfSection';
 import { appendMciCbrnSection } from './sections/mciCbrnPdfSection';
 import { appendExtremityBlastSection } from './sections/extremityBlastPdfSection';
 import { appendSpineExtricationSection } from './sections/spineExtricationPdfSection';
+import { appendBurnSection } from './sections/burnPdfSection';
 
 export interface ClinicalAuditRecord {
   patient_id: string;
@@ -417,6 +418,7 @@ export async function generateTraumaHandoverPDF(record: ClinicalAuditRecord) {
     appendMciCbrnSection,
     appendExtremityBlastSection,
     appendSpineExtricationSection,
+    appendBurnSection,
   ];
 
   for (const builder of domainBuilders) {
@@ -472,5 +474,5 @@ export async function generateTraumaHandoverPDF(record: ClinicalAuditRecord) {
   doc.line(130, sigY + 12, 196, sigY + 12);
   doc.text("Receiving ER Attending Physician Signature", 130, sigY + 16);
 
-  doc.save(`KAIROS_Handover_${record.patient_id}_${Date.now()}.pdf`);
+  doc.save(`KAIROS_Audit_${record.patient_id}.pdf`);
 }

@@ -1,7 +1,7 @@
 import { io } from "socket.io-client";
 
 const SOCKET_URL =
-  import.meta.env.VITE_API_GATEWAY_URL || "https://api-gateway-971g.onrender.com";
+  import.meta.env.VITE_API_GATEWAY_URL || "http://localhost:3005";
 
 export const createSocket = (accessToken: string) => {
   console.log("🔑 Creating socket with token:", !!accessToken);
