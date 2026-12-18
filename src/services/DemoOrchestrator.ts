@@ -22,7 +22,12 @@ export type DemoEmergencyType = 'STEMI' | 'TRAUMA' | 'STROKE' | 'PEDIATRIC' | 'O
  */
 export const isDemoIncident = (row: any): boolean => {
   if (!row) return false;
-  return row.is_demo === true || row.isDemo === true;
+  if (row.is_demo === true || row.isDemo === true) return true;
+  const pid = String(row.patient_id || row.patientId || '');
+  if (pid.startsWith('DEMO-') || pid.startsWith('SYNTH_') || pid.startsWith('PATIENT_DEMO_')) return true;
+  const notes = String(row.medical_notes || row.medicalNotes || '');
+  if (notes.includes('[SYNTHETIC DEMO]') || notes.includes('[DEMO]')) return true;
+  return false;
 };
 
 export const GENERATE_DEMO_INCIDENT = (

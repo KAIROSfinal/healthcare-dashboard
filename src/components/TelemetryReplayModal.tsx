@@ -137,31 +137,27 @@ export default function TelemetryReplayModal({
         // 3. Fallback: Reconstruct from EmergencyIncident routeCoordinates
         const { data: incident } = await supabase
           .from("EmergencyIncident")
-          .select("pickup_lat, pickup_lng, destination_lat, destination_lng, route_coordinates, created_at, resolved_at")
+          .select("id, patient_id, latitude, longitude, current_lat, current_lng, resolved_at, createdAt")
           .or(`id.eq.${patientId},patient_id.eq.${patientId}`)
-          .order("created_at", { ascending: false })
+          .order("createdAt", { ascending: false })
           .limit(1)
           .maybeSingle();
 
         if (incident) {
           let coords: [number, number][] = [];
-          if (Array.isArray(incident.route_coordinates) && incident.route_coordinates.length > 1) {
-            coords = incident.route_coordinates as [number, number][];
-          } else {
-            const startLat = Number(incident.pickup_lat || 13.04);
-            const startLng = Number(incident.pickup_lng || 80.23);
-            const endLat = Number(incident.destination_lat || 13.0604);
-            const endLng = Number(incident.destination_lng || 80.2496);
-            for (let i = 0; i <= 20; i++) {
-              const fraction = i / 20;
-              coords.push([
-                startLat + (endLat - startLat) * fraction,
-                startLng + (endLng - startLng) * fraction,
-              ]);
-            }
+          const startLat = Number(incident.latitude || 13.04);
+          const startLng = Number(incident.longitude || 80.23);
+          const endLat = Number(incident.current_lat || 13.0604);
+          const endLng = Number(incident.current_lng || 80.2496);
+          for (let i = 0; i <= 20; i++) {
+            const fraction = i / 20;
+            coords.push([
+              startLat + (endLat - startLat) * fraction,
+              startLng + (endLng - startLng) * fraction,
+            ]);
           }
 
-          const baseTime = new Date(incident.created_at || Date.now() - 3600000).getTime();
+          const baseTime = new Date(incident.createdAt || Date.now() - 3600000).getTime();
           const synthesized: TelemetryPoint[] = coords.map((c, i) => ({
             patient_id: patientId,
             latitude: c[0],

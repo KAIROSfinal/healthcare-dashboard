@@ -961,6 +961,28 @@ export default function Dashboard({
     };
   }, []);
 
+  const callbacksRef = useRef({
+    fetchAuditLogs,
+    fetchAnalytics,
+    refreshIncidents,
+    triggerChime,
+    ingestSocketIncident,
+    updateIncidentStatus,
+    removeResolvedIncident,
+  });
+
+  useEffect(() => {
+    callbacksRef.current = {
+      fetchAuditLogs,
+      fetchAnalytics,
+      refreshIncidents,
+      triggerChime,
+      ingestSocketIncident,
+      updateIncidentStatus,
+      removeResolvedIncident,
+    };
+  });
+
   useEffect(() => {
     const token = localStorage.getItem("access_token");
     if (!token) return;
@@ -986,9 +1008,9 @@ export default function Dashboard({
     socketInstance.on("connect_error", handleConnectError);
     const handleReconnect = () => {
       setSocketStatus("CONNECTED");
-      void refreshIncidents();
-      void fetchAuditLogs();
-      void fetchAnalytics();
+      void callbacksRef.current.refreshIncidents();
+      void callbacksRef.current.fetchAuditLogs();
+      void callbacksRef.current.fetchAnalytics();
     };
 
     socketInstance.on("connect", handleConnect);
@@ -1002,8 +1024,8 @@ export default function Dashboard({
     }
 
     const handleEmergency = (raw: RawIncidentPayload) => {
-      triggerChime();
-      ingestSocketIncident(raw);
+      callbacksRef.current.triggerChime();
+      callbacksRef.current.ingestSocketIncident(raw);
     };
 
     const handleVitalsUpdate = async (payload: {
@@ -1085,7 +1107,7 @@ export default function Dashboard({
       suggestedAction: string;
       score: number;
     }) => {
-      triggerChime();
+      callbacksRef.current.triggerChime();
       setCriticalAlarms((prev) => ({
         ...prev,
         [data.patientId]: { alerts: data.alerts, suggestedAction: data.suggestedAction, score: data.score },
@@ -1098,7 +1120,7 @@ export default function Dashboard({
       message: string;
       timestamp: string;
     }) => {
-      triggerChime();
+      callbacksRef.current.triggerChime();
       setIncidentChats((prev) => ({
         ...prev,
         [payload.patientId]: [
@@ -1117,36 +1139,36 @@ export default function Dashboard({
 
     const handlePatientArrived = (payload: { patientId: string }) => {
       // Workstream C: ARRIVED state stays visible until HANDOVER_FINALIZED / RESOLVED
-      updateIncidentStatus(payload.patientId, 'ARRIVED', { remainingSeconds: 0 });
+      callbacksRef.current.updateIncidentStatus(payload.patientId, 'ARRIVED', { remainingSeconds: 0 });
       setTimeout(() => {
-        void fetchAuditLogs();
+        void callbacksRef.current.fetchAuditLogs();
       }, 1200);
     };
 
     const handleHandoverFinalized = (payload: { patientId: string; incidentId?: string }) => {
       // Authoritative dismissal upon handover completion
-      removeResolvedIncident(payload.patientId, payload.incidentId);
-      void fetchAuditLogs();
-      void fetchAnalytics();
+      callbacksRef.current.removeResolvedIncident(payload.patientId, payload.incidentId);
+      void callbacksRef.current.fetchAuditLogs();
+      void callbacksRef.current.fetchAnalytics();
     };
 
     const handleIncidentStateChanged = (payload: { patientId: string; incidentId?: string; status: string }) => {
       if (payload.status === 'COMPLETED' || payload.status === 'RESOLVED') {
-        removeResolvedIncident(payload.patientId, payload.incidentId);
-        void fetchAuditLogs();
-        void fetchAnalytics();
+        callbacksRef.current.removeResolvedIncident(payload.patientId, payload.incidentId);
+        void callbacksRef.current.fetchAuditLogs();
+        void callbacksRef.current.fetchAnalytics();
       } else {
-        updateIncidentStatus(payload.patientId, payload.status);
+        callbacksRef.current.updateIncidentStatus(payload.patientId, payload.status);
       }
     };
 
     const handleTraumaBayEscalated = (data: TraumaBayAlertPayload) => {
-      triggerChime();
+      callbacksRef.current.triggerChime();
       setTraumaEscalationData(data);
     };
 
     const handleIncomingCall = (payload: { patientId: string }) => {
-      triggerChime();
+      callbacksRef.current.triggerChime();
       setActiveVideoCallPatientId(payload.patientId);
     };
 
@@ -1190,7 +1212,7 @@ export default function Dashboard({
       socketInstance.disconnect();
       setActiveSocket(null);
     };
-  }, [fetchAuditLogs, fetchAnalytics, refreshIncidents, triggerChime, ingestSocketIncident, updateIncidentStatus, removeResolvedIncident]);
+  }, []);
 
 
   const updateBedCapacity = useCallback(
