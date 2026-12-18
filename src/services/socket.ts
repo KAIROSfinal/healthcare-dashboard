@@ -7,8 +7,11 @@ export const createSocket = (accessToken: string) => {
   console.log("🔑 Creating socket with token:", !!accessToken);
 
   const socket = io(SOCKET_URL, {
-    transports: ["websocket"],
+    transports: ["polling", "websocket"],
     autoConnect: false,
+    reconnection: true,
+    reconnectionAttempts: 10,
+    reconnectionDelay: 1000,
     auth: {
       token: accessToken,
     },
